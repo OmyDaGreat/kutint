@@ -5,6 +5,7 @@ kermit = "2.1.0"
 dokka = "2.2.0"
 compose-html = "1.11.1"
 compose-runtime = "1.11.4"
+compose-multiplatform = "1.11.1"
 kobweb = "0.25.0"
 vanniktech = "0.37.0"
 
@@ -12,6 +13,7 @@ vanniktech = "0.37.0"
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
 compose-html-core = { group = "org.jetbrains.compose.html", name = "html-core", version.ref = "compose-html" }
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "compose-runtime" }
+compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics", version.ref = "compose-multiplatform" }
 kobweb-core = { group = "com.varabyte.kobweb", name = "kobweb-core", version.ref = "kobweb" }
 kobweb-silk = { group = "com.varabyte.kobweb", name = "kobweb-silk", version.ref = "kobweb" }
 

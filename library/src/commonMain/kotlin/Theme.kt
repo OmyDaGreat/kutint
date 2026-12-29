@@ -5,23 +5,45 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.varabyte.kobweb.compose.css.StyleVariable
-import com.varabyte.kobweb.compose.foundation.layout.Box
-import com.varabyte.kobweb.compose.ui.Modifier
-import com.varabyte.kobweb.compose.ui.modifiers.display
-import com.varabyte.kobweb.compose.ui.modifiers.setVariable
-import com.varabyte.kobweb.silk.style.CssStyle
-import com.varabyte.kobweb.silk.style.CssStyleScopeBase
-import com.varabyte.kobweb.silk.theme.colors.ColorMode
-import org.jetbrains.compose.web.css.CSSColorValue
-import org.jetbrains.compose.web.css.DisplayStyle
 import kotlin.reflect.KProperty
+
+/**
+ * Overrides whether Kutint resolves [AdaptiveColor]s to their dark variant.
+ *
+ * `null` (the default) defers to the platform: Silk's `ColorMode` on Kobweb, or `false` elsewhere until a platform
+ * integration supplies one. [KutintTheme] provides this from its `isDark` parameter.
+ */
+val LocalKutintDarkMode = compositionLocalOf<Boolean?> { null }
+
+/**
+ * The platform's notion of dark mode, used when [LocalKutintDarkMode] is not provided.
+ */
+@Composable
+internal expect fun platformIsDark(): Boolean
+
+/**
+ * Whether [AdaptiveColor]s currently resolve to their dark variant.
+ */
+val isKutintDark: Boolean
+    @Composable get() = LocalKutintDarkMode.current ?: platformIsDark()
+
+/**
+ * Platform-specific wrapper applied by [KutintTheme] around its content, e.g. mirroring palette colors to CSS
+ * variables on the web.
+ */
+@Composable
+internal expect fun <P : Palette> PlatformTheme(
+    palette: P,
+    isDark: Boolean,
+    content: @Composable () -> Unit,
+)
 
 /**
  * A color that contains both light and dark variants of a property.
@@ -43,25 +65,14 @@ data class AdaptiveColor(
      */
     val current: Kutint<*>
         @Composable
-        get() =
-            when (ColorMode.current) {
-                ColorMode.LIGHT -> light
-                ColorMode.DARK -> dark
-            }
+        get() = resolve(isKutintDark)
 
     /**
-     * The color to use in the current color mode as a CSS variable or literal.
+     * The variant for the given mode.
      *
-     * For use within [CssStyle] blocks.
+     * @param isDark Whether to pick the dark variant.
      */
-    context(scope: CssStyleScopeBase)
-    val variable: CSSColorValue
-        get() =
-            if (name != null) {
-                StyleVariable.PropertyValue<CSSColorValue>("kutint-$name").value(null)
-            } else {
-                if (scope.colorMode.isLight) light else dark
-            }
+    fun resolve(isDark: Boolean): Kutint<*> = if (isDark) dark else light
 
     /**
      * Apply a function to both the light and dark variants of the color.
@@ -255,8 +266,8 @@ open class PaletteDefinition<P : Palette>(
     val colors: P @Composable get() = local.current
 
     /**
-     * Accessor for use in static contexts like [CssStyle].
-     * Returns the property definitions (which map to CSS variables in a [CssStyleScopeBase] context).
+     * Accessor for use in static contexts like Kobweb's `CssStyle`.
+     * Returns the property definitions (which map to CSS variables via `variable` on the web).
      */
     val static: P get() = default
 
@@ -269,9 +280,10 @@ open class PaletteDefinition<P : Palette>(
     @Composable
     fun Provide(
         palette: P,
+        isDark: Boolean = isKutintDark,
         content: @Composable () -> Unit,
     ) {
-        KutintTheme(palette, local = local, content = content)
+        KutintTheme(palette, local = local, isDark = isDark, content = content)
     }
 }
 
@@ -281,34 +293,26 @@ open class PaletteDefinition<P : Palette>(
 object MaterialTheme : PaletteDefinition<MaterialPalette>(MaterialPalette(parseHex("#6750A4")))
 
 /**
- * The core theme wrapper that provides the palette and mirrors colors to CSS variables.
+ * The core theme wrapper that provides the palette and dark mode to its content.
+ *
+ * On the web, palette colors are also mirrored to `--kutint-<name>` CSS variables.
  *
  * Rather than using this function directly, it's recommended to use [PaletteDefinition.Provide].
  *
  * @param palette The palette to use.
  * @param local The [androidx.compose.runtime.CompositionLocal] to provide the palette through.
+ * @param isDark Whether to use dark variants. Defaults to the platform's current mode.
  * @param content The composable content to wrap.
  */
 @Composable
 fun <P : Palette> KutintTheme(
     palette: P,
     local: ProvidableCompositionLocal<P>,
+    isDark: Boolean = isKutintDark,
     content: @Composable () -> Unit,
 ) {
-    val colorMode = ColorMode.current
-
-    val rootModifier =
-        Modifier
-            .display(DisplayStyle.Contents)
-            .run {
-                palette.colors.entries.fold(this) { acc, (name, color) ->
-                    val value = if (colorMode.isLight) color.light else color.dark
-                    acc.setVariable(StyleVariable.PropertyValue<CSSColorValue>("kutint-$name"), value)
-                }
-            }
-
-    Box(rootModifier) {
-        CompositionLocalProvider(local provides palette) {
+    PlatformTheme(palette, isDark) {
+        CompositionLocalProvider(local provides palette, LocalKutintDarkMode provides isDark) {
             content()
         }
     }

@@ -1,4 +1,5 @@
 import com.varabyte.kobweb.gradle.library.util.configAsKobwebLibrary
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 val user = project.property("user") as String
 val dev = project.property("dev") as String
@@ -25,21 +26,35 @@ version = v
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.add("-Xcontext-parameters")
+        freeCompilerArgs.addAll("-Xcontext-parameters", "-Xexpect-actual-classes")
     }
     configAsKobwebLibrary()
+    jvm()
 
     applyDefaultHierarchyTemplate()
 
     sourceSets {
+        commonMain.dependencies {
+            api(libs.compose.runtime)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         jsMain.dependencies {
-            implementation(libs.compose.html.core)
-            implementation(libs.compose.runtime)
+            api(libs.compose.html.core)
             implementation(libs.kobweb.core)
             implementation(libs.kobweb.silk)
             implementation(libs.kermit)
         }
+        jvmMain.dependencies {
+            api(libs.compose.ui.graphics)
+        }
     }
+}
+
+composeCompiler {
+    // The Kobweb plugin limits the Compose compiler to JS; Kutint's composables are shared across all targets.
+    targetKotlinPlatforms.set(setOf(KotlinPlatformType.js, KotlinPlatformType.jvm))
 }
 
 mavenPublishing {

@@ -1,9 +1,6 @@
 package xyz.malefic.kutint
 
 import androidx.compose.runtime.Immutable
-import com.varabyte.kobweb.compose.ui.graphics.Color
-import com.varabyte.kobweb.compose.ui.graphics.Colors
-import org.jetbrains.compose.web.css.CSSColorValue
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -26,12 +23,20 @@ object RGBColorSpace : ColorSpace()
 object HSLColorSpace : ColorSpace()
 
 /**
+ * Platform hook that lets every [Kutint] be used directly as a native color value.
+ *
+ * On JS this is a typealias for Compose HTML's `CSSColorValue`, so a [Kutint] can be passed anywhere a CSS color is
+ * expected (its [toString] is a valid CSS color). On other platforms it is an empty marker interface.
+ */
+expect interface KutintColorValue
+
+/**
  * Base class for all color types supported by Kutint. See [RGB] and [HSL] for specific implementations.
  *
- * Includes a variety of functions for working with colors in Kobweb and Compose HTML.
+ * Includes a variety of functions for working with colors in Kobweb, Compose HTML, and Compose Multiplatform.
  */
 @Immutable
-sealed class Kutint<T : ColorSpace> : CSSColorValue {
+sealed class Kutint<T : ColorSpace> : KutintColorValue {
     /**
      * The alpha channel of the color, shared across color spaces.
      */
@@ -46,11 +51,6 @@ sealed class Kutint<T : ColorSpace> : CSSColorValue {
      * An [HSL] representation of the current color.
      */
     abstract val hsl: HSL
-
-    /**
-     * A [Color] representation of the current color.
-     */
-    abstract val color: Color
 
     /**
      * Utility function for switching to the RGB color space and performing an operation on the channels.
@@ -270,7 +270,7 @@ sealed class Kutint<T : ColorSpace> : CSSColorValue {
      *
      * @return The better contrast color.
      */
-    fun contrast() = bestContrast(Colors.Black.kutint, Colors.White.kutint)
+    fun contrast() = bestContrast(Black, White)
 
     /**
      * Converts the color to a hex string.
@@ -308,8 +308,6 @@ data class RGB(
         require(b in 0f..255f) { "Blue channel (b) must be between 0 and 255, got $b" }
         require(alpha in 0f..1f) { "Alpha channel (alpha) must be between 0f and 1f, got $alpha" }
     }
-
-    override val color = Color.rgba(r / 255f, g / 255f, b / 255f, alpha)
 
     override val rgb: RGB get() = this
 
@@ -376,8 +374,6 @@ data class HSL(
         require(alpha in 0f..1f) { "Alpha channel (alpha) must be between 0f and 1f, got $alpha" }
     }
 
-    override val color = Color.hsla(h, s / 100, l / 100, alpha)
-
     override val hsl: HSL get() = this
 
     override val rgb: RGB by lazy {
@@ -409,6 +405,10 @@ data class HSL(
 
     override fun toString(): String = "hsla($h, $s%, $l%, $alpha)"
 }
+
+private val Black = RGB(0f, 0f, 0f)
+
+private val White = RGB(255f, 255f, 255f)
 
 /**
  * Utility function for creating an [RGB] color from a hex string.
@@ -498,13 +498,3 @@ fun hsla(
     l: Number,
     alpha: Number = 1f,
 ): HSL = HSL(h.toFloat(), s.toFloat(), l.toFloat(), alpha.toFloat())
-
-/**
- * Extension field to convert a [Color.Rgb] color to an [RGB] color.
- */
-val Color.Rgb.kutint get() = RGB(this.red.toFloat(), this.green.toFloat(), this.blue.toFloat(), this.alpha / 255f)
-
-/**
- * Extension field to convert a [Color.Hsl] color to an [HSL] color.
- */
-val Color.Hsl.kutint get() = HSL(this.hue, this.saturation * 100f, this.lightness * 100f, this.alpha)
