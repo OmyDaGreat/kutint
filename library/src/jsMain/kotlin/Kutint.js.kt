@@ -9,13 +9,15 @@ import org.jetbrains.compose.web.css.CSSColorValue
 actual typealias KutintColorValue = CSSColorValue
 
 /**
- * A Kobweb [Color] representation of the current color.
+ * A Kobweb [Color] representation of the current color. Created on first access and cached per instance.
  */
 val Kutint<*>.color: Color
     get() =
-        when (this) {
-            is RGB -> Color.rgba(r / 255f, g / 255f, b / 255f, alpha)
-            is HSL -> Color.hsla(h, s / 100, l / 100, alpha)
+        cachedPlatformColor {
+            when (this) {
+                is RGB -> Color.rgba(r / 255f, g / 255f, b / 255f, alpha)
+                is HSL -> Color.hsla(h, s / 100, l / 100, alpha)
+            }
         }
 
 /**

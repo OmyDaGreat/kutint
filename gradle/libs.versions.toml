@@ -8,12 +8,14 @@ compose-runtime = "1.11.4"
 compose-multiplatform = "1.11.1"
 kobweb = "0.25.0"
 vanniktech = "0.37.0"
+agp = "9.5.3"
 
 [libraries]
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
 compose-html-core = { group = "org.jetbrains.compose.html", name = "html-core", version.ref = "compose-html" }
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "compose-runtime" }
 compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics", version.ref = "compose-multiplatform" }
+compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose-multiplatform" }
 kobweb-core = { group = "com.varabyte.kobweb", name = "kobweb-core", version.ref = "kobweb" }
 kobweb-silk = { group = "com.varabyte.kobweb", name = "kobweb-silk", version.ref = "kobweb" }
 
@@ -24,3 +26,4 @@ kotlinter = { id = "org.jmailen.kotlinter", version.ref = "kotlinter" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kobweb-library = { id = "com.varabyte.kobweb.library", version.ref = "kobweb" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

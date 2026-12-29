@@ -3,4 +3,5 @@ plugins {
     alias(libs.plugins.maven.publish) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.kotlinter) apply false
+    alias(libs.plugins.android.kmp.library) apply false
 }

@@ -1,6 +1,8 @@
 package xyz.malefic.kutint
 
 import androidx.compose.runtime.Immutable
+import kotlin.js.ExperimentalJsNoRuntime
+import kotlin.js.JsNoRuntime
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -27,7 +29,11 @@ object HSLColorSpace : ColorSpace()
  *
  * On JS this is a typealias for Compose HTML's `CSSColorValue`, so a [Kutint] can be passed anywhere a CSS color is
  * expected (its [toString] is a valid CSS color). On other platforms it is an empty marker interface.
+ *
+ * `CSSColorValue` is an external interface with no runtime representation on JS, so don't use `is` checks on this type.
  */
+@OptIn(ExperimentalJsNoRuntime::class)
+@JsNoRuntime
 expect interface KutintColorValue
 
 /**
@@ -41,6 +47,12 @@ sealed class Kutint<T : ColorSpace> : KutintColorValue {
      * The alpha channel of the color, shared across color spaces.
      */
     abstract val alpha: Float
+
+    /**
+     * Lazily created platform color (Kobweb `Color` on JS, Compose `Color` elsewhere), cached so repeated conversions
+     * of the same instance are a field read. Not part of equality; races only ever store equal values.
+     */
+    internal var platformColorCache: Any? = null
 
     /**
      * An [RGB] representation of the current color.
@@ -286,6 +298,13 @@ sealed class Kutint<T : ColorSpace> : KutintColorValue {
             "#${r.toHexPart()}${g.toHexPart()}${b.toHexPart()}$aHex".uppercase()
         }
 }
+
+/**
+ * Returns the cached platform color for this instance, creating and caching it on first access.
+ */
+@Suppress("UNCHECKED_CAST")
+internal inline fun <C : Any> Kutint<*>.cachedPlatformColor(create: () -> C): C =
+    (platformColorCache as C?) ?: create().also { platformColorCache = it }
 
 /**
  * Represents a color in the RGB color space.
