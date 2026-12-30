@@ -1,4 +1,6 @@
 import com.varabyte.kobweb.gradle.library.util.configAsKobwebLibrary
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 val user = project.property("user") as String
 val dev = project.property("dev") as String
@@ -15,6 +17,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kobweb.library)
+    alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.kotlinter)
     alias(libs.plugins.dokka)
@@ -25,21 +28,60 @@ version = v
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.add("-Xcontext-parameters")
+        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
     configAsKobwebLibrary()
+    jvm()
+    android {
+        namespace = "xyz.malefic.kutint"
+        // Compose 1.13's Android artifacts require compiling against API 37.1.
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
+        minSdk = 23
+        withHostTest {}
+    }
+    iosArm64()
+    iosSimulatorArm64()
 
-    applyDefaultHierarchyTemplate()
+    // Default hierarchy plus a `compose` source set shared by every Compose Multiplatform target.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("compose") {
+                withJvm()
+                // withAndroidTarget() only matches the legacy androidTarget(), not the AGP KMP library target.
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+                withIos()
+            }
+        }
+    }
 
     sourceSets {
+        commonMain.dependencies {
+            api(libs.compose.runtime)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         jsMain.dependencies {
-            implementation(libs.compose.html.core)
-            implementation(libs.compose.runtime)
+            api(libs.compose.html.core)
             implementation(libs.kobweb.core)
             implementation(libs.kobweb.silk)
             implementation(libs.kermit)
         }
+        getByName("composeMain").dependencies {
+            api(libs.compose.ui.graphics)
+            implementation(libs.compose.foundation)
+        }
     }
+}
+
+composeCompiler {
+    // The Kobweb plugin limits the Compose compiler to JS; Kutint's composables are shared across all targets.
+    targetKotlinPlatforms.set(
+        setOf(KotlinPlatformType.js, KotlinPlatformType.jvm, KotlinPlatformType.androidJvm, KotlinPlatformType.native),
+    )
 }
 
 mavenPublishing {

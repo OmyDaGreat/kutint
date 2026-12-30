@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # macOS so the iOS targets are linked and tested too (iosSimulatorArm64Test is part of `build` there).
+    runs-on: macos-latest
 
     steps:
     - uses: actions/checkout@v7
@@ -27,3 +28,4 @@ jobs:
       uses: gradle/actions/setup-gradle@v6
     - name: Run Build
       run: ./gradlew build
+

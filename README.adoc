@@ -4,11 +4,14 @@
 :source-highlighter: rouge
 :icons: font
 
-A Color extension utility library for https://kobweb.varabyte.com[Kobweb] & Compose HTML
+A Kotlin Multiplatform color library for https://kobweb.varabyte.com[Kobweb] / Compose HTML and
+https://www.jetbrains.com/compose-multiplatform/[Compose Multiplatform] (Android, iOS, desktop).
+
+Define colors and themes once in common code, then use them on the web and in native apps.
 
 == Installation
 
-To use this library in your JS project, add the following dependency to your `libs.versions.toml` file:
+Add the dependency to your `libs.versions.toml` file:
 
 [source,toml]
 ----
@@ -19,27 +22,152 @@ kutint = "<latest version>"
 kutint = { group = "xyz.malefic", name = "kutint", version.ref = "kutint" }
 ----
 
-and to your `build.gradle.kts` file:
+and to your `build.gradle.kts` file. Put it in `commonMain` to share themes across platforms, or in a single
+platform's source set (e.g. `jsMain` for a Kobweb-only site):
 
 [source,kotlin]
 ----
 sourceSets {
-    jsMain.dependencies {
+    commonMain.dependencies {
         implementation(libs.kutint)
     }
 }
 ----
 
+=== Supported targets
+
+[cols="1,2,3"]
+|===
+|Target |Source set |Platform integration
+
+|`js`
+|`jsMain`
+|Kobweb & Compose HTML: every color is a `CSSColorValue`, palettes are mirrored to CSS variables, dark mode follows
+Silk's `ColorMode`
+
+|`jvm` (desktop), `android`, `iosArm64`, `iosSimulatorArm64`
+|`composeMain` (shared by all three)
+|Compose Multiplatform: `composeColor` / `Color.kutint` conversions, dark mode follows the OS
+|===
+
 == Features
 
 - Dynamic color manipulation and conversion, including between and around both RGB and HSL color spaces
+- WCAG luminance, contrast ratio, and best-contrast helpers
+- Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
 - Decent Dokka documentation: https://omydagreat.github.io/kutint/
+
+== Usage
+
+=== Colors (common)
+
+[source,kotlin]
+----
+val brand = parseHex("#6750A4")
+val hover = brand.lighten(0.1f)
+val muted = brand.desaturate(0.3f).withAlpha(0.6f)
+val text = brand.contrast() // black or white, whichever reads better on `brand`
+val ratio = brand contrastRatio text
+----
+
+=== Themes (common)
+
+Palettes are plain Kotlin classes, so they live in `commonMain` and are shared by every platform.
+
+[source,kotlin]
+----
+class AppPalette : SeedPalette(primarySeed = parseHex("#0B6E4F")) {
+    var accent by color(parseHex("#F2A541"), parseHex("#FFCB77"))
+    var onAccent by color { accent map { it.contrast() } }
+}
+
+object AppTheme : PaletteDefinition<AppPalette>(AppPalette())
+----
+
+Read colors inside composables with `AppTheme.colors.accent.current`, which picks the light or dark variant for the
+current mode.
+
+For a quick start without your own palette class, use the ready-made `SeedTheme`.
+
+NOTE: `SeedPalette` and `SeedTheme` were previously named `MaterialPalette` and `MaterialTheme`. The old names
+still work as deprecated aliases, with an IDE quick-fix to the new names.
+
+=== Kobweb
+
+[source,kotlin]
+----
+@Composable
+fun App() {
+    AppTheme.Provide(AppTheme.default) {
+        // Kutint colors are CSSColorValues, so they can be used directly
+        Box(Modifier.backgroundColor(AppTheme.colors.accent.current))
+    }
+}
+
+// Inside CssStyle blocks, `variable` resolves to the `--kutint-<name>` CSS variable set by Provide
+val AccentButtonStyle = CssStyle.base {
+    Modifier
+        .backgroundColor(AppTheme.static.accent.variable)
+        .color(AppTheme.static.onAccent.variable)
+}
+----
+
+Use `kutint.color` to get a Kobweb `Color`, and `kobwebColor.toRgb().kutint` to go the other way.
+
+=== Compose Multiplatform
+
+[source,kotlin]
+----
+@Composable
+fun App() {
+    AppTheme.Provide(AppTheme.default) {
+        val colors = AppTheme.colors
+        Box(Modifier.background(colors.accent.current.composeColor)) {
+            Text("Hello", color = colors.onAccent.current.composeColor)
+        }
+    }
+}
+----
+
+`composeColor` converts a Kutint color to a Compose `Color` (cached per color instance), and `Color.kutint` goes the
+other way.
+
+=== Dark mode
+
+By default, adaptive colors follow the platform:
+
+* *Kobweb:* Silk's `ColorMode`, so Silk's color-mode toggle and persistence keep working unchanged.
+* *Compose Multiplatform:* the operating system's setting, via `isSystemInDarkTheme()`.
+
+Compose Multiplatform has no app-wide color-mode state like Silk's, so an in-app light/dark toggle is your app's own
+state. Pass it to Kutint explicitly:
+
+[source,kotlin]
+----
+var darkMode by remember { mutableStateOf(false) }
+
+AppTheme.Provide(AppTheme.default, isDark = darkMode) {
+    // everything below resolves dark variants when darkMode is true
+}
+----
+
+You can also provide `LocalKutintDarkMode` directly, e.g. to keep Kutint in step with an existing Material theme.
 
 == License
 
 This template is licensed under the MIT License. See the link:LICENSE[] file for details.
 
 == Contributing
+
+=== Building
+
+* *Android SDK:* the build finds the SDK the same way Android Studio does: through `sdk.dir` in a git-ignored
+`local.properties` file (Android Studio writes this for you; its default SDK location is `~/Android/Sdk` on Linux,
+`~/Library/Android/sdk` on macOS), or through the `ANDROID_HOME` environment variable.
+* *iOS:* the iOS libraries compile on any host, but iOS tests only link and run on macOS, which is why CI runs on
+`macos-latest`.
+
+=== Workflow
 
 1. Fork the repository
 2. Create a feature branch
