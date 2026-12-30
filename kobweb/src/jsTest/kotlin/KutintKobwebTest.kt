@@ -126,4 +126,23 @@ class KutintKobwebTest {
         assertTrue("--kutint-accent: ${parseHex("#123456")};" in after)
         assertTrue("--kutint-accent: ${parseHex("#654321")};" in after)
     }
+
+    @Test
+    fun pageBackgroundTargetsHtml() {
+        val selectors = mutableListOf<String>()
+        val registrar =
+            object : CssStyleRegistrar {
+                override fun registerStyle(
+                    cssSelector: String,
+                    init: StyleScope.() -> Unit,
+                ) {
+                    selectors += cssSelector
+                    object : StyleScope() {}.init()
+                }
+            }
+
+        registrar.registerKutintPageBackground()
+
+        assertEquals(listOf("html"), selectors)
+    }
 }

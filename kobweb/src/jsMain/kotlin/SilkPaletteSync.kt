@@ -152,8 +152,9 @@ fun KutintSilkPaletteScope<SeedPalette>.applySeedDefaults() {
 
 /**
  * One-call startup setup for a Kobweb site: writes a snapshot of [palette]'s `--kutint-*` variables to the global
- * stylesheet (see [registerKutintVariables]) and, if [syncSilk] is given, syncs it into Silk's palettes (see
- * [syncKutint]). Both are in place from the first paint. Pair it with [ProvideGlobally] to follow runtime changes.
+ * stylesheet (see [registerKutintVariables]), paints the page background with them (see
+ * [registerKutintPageBackground]) and, if [syncSilk] is given, syncs it into Silk's palettes (see [syncKutint]). All
+ * of it is in place from the first paint. Pair it with [ProvideGlobally] to follow runtime changes.
  *
  * ```
  * @InitSilk
@@ -161,17 +162,22 @@ fun KutintSilkPaletteScope<SeedPalette>.applySeedDefaults() {
  *     ctx.installKutint(AppTheme.default) { applySeedDefaults() }
  * }
  * ```
+ *
+ * @param pageBackground Whether to paint `<html>` with the palette's `background` / `onBackground` roles. Turn it off
+ *   for palettes without those roles, and call [registerKutintPageBackground] with your own role names instead.
  */
 fun <P : Palette> InitSilkContext.installKutint(
     palette: P,
+    pageBackground: Boolean = true,
     syncSilk: (KutintSilkPaletteScope<P>.() -> Unit)? = null,
 ) {
     registerKutintVariables(palette)
+    if (pageBackground) registerKutintPageBackground()
     if (syncSilk != null) theme.palettes.syncKutint(palette, syncSilk)
 }
 
 /**
- * One-call setup for a [SeedPalette]: writes its `--kutint-*` variables to the global stylesheet and syncs it into
- * Silk's palettes with [applySeedDefaults].
+ * One-call setup for a [SeedPalette]: writes its `--kutint-*` variables to the global stylesheet, paints the page
+ * background with them, and syncs it into Silk's palettes with [applySeedDefaults].
  */
 fun InitSilkContext.installKutint(palette: SeedPalette) = installKutint(palette) { applySeedDefaults() }

@@ -120,6 +120,8 @@ Use `kutint.color` to get a Kobweb `Color`, and `kobwebColor.toRgb().kutint` to 
 
 `kutint-kobweb` is an optional, JS-only add-on for Kobweb sites. It adds:
 
+* *Page background:* paints the page behind `<body>` with your palette, so there's no white area past your content
+or when scrolling past either end.
 * *Silk palette sync:* copies Kutint colors into Silk's own palettes, so Silk widgets (`Button`, `Link`, `Switch`,
 `Tabs`, `Tooltip`, inputs, ...) use your colors.
 * *Page-wide themes that follow runtime changes:* `ProvideGlobally` keeps your palette's `--kutint-<name>`
@@ -169,7 +171,7 @@ val appSilk: KutintSilkPaletteScope<AppPalette>.() -> Unit = {
     silk.link.visited = palette.accent.silk // `silk` is the Silk palette for the current color mode
 }
 
-// Startup: a snapshot of the --kutint-* variables, and Silk's palettes.
+// Startup: a snapshot of the --kutint-* variables, the page background, and Silk's palettes.
 @InitSilk
 fun initKutint(ctx: InitSilkContext) {
     ctx.installKutint(appPalette, appSilk)
@@ -189,6 +191,12 @@ fun AppEntry(content: @Composable () -> Unit) {
 
 Colors follow Silk's `ColorMode`. Changing a palette color at runtime (`appPalette.primary = ...`) updates the page,
 the composables reading `AppTheme.colors`, and Silk widgets.
+
+`installKutint` also paints `<html>` (the page behind `<body>`) with the palette's `background` and `onBackground`
+colors. Otherwise the area past your content stays the browser's white, which shows when the page is shorter than the
+window or when you scroll past either end. The rule follows color mode and runtime changes, and sits in Silk's
+low-priority `base` layer, so your own `html` style wins. For palettes without those role names, pass
+`pageBackground = false` and call `ctx.registerKutintPageBackground("myBg", "myText")` instead.
 
 To give part of the page different colors, Silk widgets included:
 
