@@ -55,6 +55,7 @@ Silk's `ColorMode`
 - Dynamic color manipulation and conversion, including between and around both RGB and HSL color spaces
 - WCAG luminance, contrast ratio, and best-contrast helpers
 - Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
+- Optional `kutint-kobweb` module: global palette CSS variables, Silk palette sync, and ready-made `CssStyle`s
 - Decent Dokka documentation: https://omydagreat.github.io/kutint/
 
 == Usage
@@ -113,6 +114,81 @@ val AccentButtonStyle = CssStyle.base {
 ----
 
 Use `kutint.color` to get a Kobweb `Color`, and `kobwebColor.toRgb().kutint` to go the other way.
+
+=== Kobweb integration module (`kutint-kobweb`)
+
+`kutint-kobweb` is an optional, JS-only add-on for Kobweb sites. It adds:
+
+* *Global palette variables:* writes your palette's `--kutint-<name>` CSS variables into Silk's global stylesheet
+(`:root`, plus `.silk-light` / `.silk-dark`), so `variable` works anywhere on the page, without a `Provide` /
+`KutintTheme` wrapper or its `display: contents` box.
+* *Silk palette sync:* copies Kutint colors into Silk's own palettes (`ctx.theme.palettes`), so Silk widgets
+(`Button`, `Link`, `Switch`, `Tabs`, `Tooltip`, inputs, ...) use your colors.
+* *Ready-made styles:* `CssStyle`s built on the `SeedPalette` roles, registered for you: `KutintBackgroundStyle`,
+`KutintSurfaceStyle`, `KutintPrimaryStyle`, `KutintPrimaryContainerStyle`, `KutintSecondaryStyle`,
+`KutintSecondaryContainerStyle`, `KutintErrorTextStyle`, `KutintOutlinedStyle`, `KutintCardStyle`, `KutintLinkStyle`,
+and `KutintButtonStyle` with its `TonalKutintButtonVariant` and `OutlinedKutintButtonVariant`.
+
+[source,toml]
+----
+[libraries]
+kutint-kobweb = { group = "xyz.malefic", name = "kutint-kobweb", version.ref = "kutint" }
+----
+
+[source,kotlin]
+----
+// The module containing your Kobweb site (it pulls in `kutint` too).
+kotlin {
+    configAsKobwebApplication("app") // or configAsKobwebLibrary() in a Kobweb library module
+    sourceSets {
+        jsMain.dependencies {
+            implementation(libs.kutint.kobweb)
+        }
+    }
+}
+----
+
+IMPORTANT: The module is built with `configAsKobwebLibrary()`, and its styles and setup functions depend on it.
+Kobweb finds the ready-made `CssStyle`s through the Kobweb library metadata that this produces, so the module that
+uses `kutint-kobweb` must also be a Kobweb application or library (with the Kobweb Gradle plugin applied).
+
+Set it up in an `@InitSilk` function:
+
+[source,kotlin]
+----
+@InitSilk
+fun initKutint(ctx: InitSilkContext) {
+    // Writes the --kutint-* variables and syncs SeedPalette roles into Silk's palettes.
+    ctx.installKutint(AppTheme.default)
+}
+----
+
+Or do each part yourself, with your own mapping onto Silk's palettes:
+
+[source,kotlin]
+----
+@InitSilk
+fun initKutint(ctx: InitSilkContext) {
+    ctx.registerKutintVariables(AppTheme.default)
+    ctx.theme.palettes.syncKutint(AppTheme.default) {
+        applySeedDefaults() // the built-in mapping (for SeedPalette subclasses)
+        silk.link.visited = palette.accent.silk // `silk` is the Silk palette for the current color mode
+    }
+}
+----
+
+Then use the styles like any other `CssStyle`:
+
+[source,kotlin]
+----
+Box(KutintCardStyle.toModifier()) {
+    Button(KutintButtonStyle.toModifier(TonalKutintButtonVariant).toAttrs()) { Text("Save") }
+}
+----
+
+NOTE: The global variables and Silk palettes are set once, at startup. To change palette colors at runtime, wrap
+that part of the page in `Provide` / `KutintTheme`, which sets the variables for its subtree. The ready-made styles
+fall back to `SeedTheme`'s colors when no variables are set.
 
 === Compose Multiplatform
 

@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "kutint"
 include(":library")
+include(":kobweb")
