@@ -1,6 +1,7 @@
 package xyz.malefic.kutint
 
 import androidx.compose.runtime.Composable
+import com.varabyte.kobweb.compose.foundation.layout.Box
 import com.varabyte.kobweb.compose.ui.Modifier
 import com.varabyte.kobweb.compose.ui.graphics.Color
 import com.varabyte.kobweb.compose.ui.modifiers.backgroundColor
@@ -26,7 +27,7 @@ val CompatStyle =
 fun CompatUsage() {
     MaterialTheme.Provide(MaterialTheme.default) {
         val primary: CSSColorValue = MaterialTheme.colors.primary.current
-        Modifier.backgroundColor(primary).color(parseHex("#FFFFFF"))
+        Box(Modifier.backgroundColor(primary).color(parseHex("#FFFFFF")))
     }
 }
 

@@ -34,7 +34,10 @@ kotlin {
     jvm()
     android {
         namespace = "xyz.malefic.kutint"
-        compileSdk = 36
+        // Compose 1.13's Android artifacts require compiling against API 37.1.
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 23
         withHostTest {}
     }
