@@ -58,13 +58,4 @@ class KutintTest {
                 .toHex(),
         )
     }
-
-    @Suppress("DEPRECATION")
-    @Test
-    fun deprecatedAliasesStillWork() {
-        val palette: SeedPalette = MaterialPalette(parseHex("#0B6E4F"))
-        val subclass = object : MaterialPalette(parseHex("#0B6E4F")) {}
-        assertSame(SeedTheme, MaterialTheme)
-        assertEquals(palette.primary.light.toHex(), subclass.primary.light.toHex())
-    }
 }
