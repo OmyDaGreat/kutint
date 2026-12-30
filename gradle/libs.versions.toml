@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-kotlinter = "5.7.1"
+kotlinter = "6.0.0"
 kermit = "2.2.1"
 compose-html = "1.13.0"
 compose-runtime = "1.13.1"
