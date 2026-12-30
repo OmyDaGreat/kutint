@@ -14,8 +14,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Compile-time check that the pre-multiplatform Kobweb API shapes still work after moving the core to common code.
+ * Compile-time check that the pre-multiplatform Kobweb API shapes still work after moving the core to common code,
+ * including the deprecated `MaterialTheme` alias.
  */
+@Suppress("DEPRECATION")
 val CompatStyle =
     CssStyle.base {
         Modifier
@@ -23,6 +25,7 @@ val CompatStyle =
             .color(MaterialTheme.static.onPrimary.variable)
     }
 
+@Suppress("DEPRECATION")
 @Composable
 fun CompatUsage() {
     MaterialTheme.Provide(MaterialTheme.default) {

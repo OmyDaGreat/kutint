@@ -54,7 +54,7 @@ Silk's `ColorMode`
 
 - Dynamic color manipulation and conversion, including between and around both RGB and HSL color spaces
 - WCAG luminance, contrast ratio, and best-contrast helpers
-- Light/dark adaptive palettes, including a Material-inspired palette generated from a seed color
+- Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
 - Decent Dokka documentation: https://omydagreat.github.io/kutint/
 
 == Usage
@@ -76,7 +76,7 @@ Palettes are plain Kotlin classes, so they live in `commonMain` and are shared b
 
 [source,kotlin]
 ----
-class AppPalette : MaterialPalette(primarySeed = parseHex("#0B6E4F")) {
+class AppPalette : SeedPalette(primarySeed = parseHex("#0B6E4F")) {
     var accent by color(parseHex("#F2A541"), parseHex("#FFCB77"))
     var onAccent by color { accent map { it.contrast() } }
 }
@@ -86,6 +86,11 @@ object AppTheme : PaletteDefinition<AppPalette>(AppPalette())
 
 Read colors inside composables with `AppTheme.colors.accent.current`, which picks the light or dark variant for the
 current mode.
+
+For a quick start without your own palette class, use the ready-made `SeedTheme`.
+
+NOTE: `SeedPalette` and `SeedTheme` were previously named `MaterialPalette` and `MaterialTheme`. The old names
+still work as deprecated aliases, with an IDE quick-fix to the new names.
 
 === Kobweb
 
@@ -126,9 +131,6 @@ fun App() {
 
 `composeColor` converts a Kutint color to a Compose `Color` (cached per color instance), and `Color.kutint` goes the
 other way.
-
-TIP: Kutint's built-in `MaterialTheme` object has the same name as Compose Material's `MaterialTheme`. In Compose
-projects, define your own `PaletteDefinition` (as above) or import one of them under an alias.
 
 === Dark mode
 

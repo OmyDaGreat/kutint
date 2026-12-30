@@ -216,14 +216,15 @@ abstract class BasePalette : Palette {
 }
 
 /**
- * An example palette containing a few Material Design 3 properties that can be generated from a seed color.
+ * A palette generated from seed color(s), using Material Design 3-inspired color roles (`primary`, `onPrimary`,
+ * `primaryContainer`, ...).
  *
  * This class can also be extended to define custom palettes from seed color(s).
  *
  * @property primarySeed The seed color for the primary palette.
  * @property secondarySeed The optional seed color for the secondary palette.
  */
-open class MaterialPalette(
+open class SeedPalette(
     val primarySeed: Kutint<*>,
     val secondarySeed: Kutint<*> = primarySeed.hueRotate(30).desaturate(0.2f),
 ) : BasePalette() {
@@ -288,9 +289,10 @@ open class PaletteDefinition<P : Palette>(
 }
 
 /**
- * Example theme implementation using [MaterialPalette].
+ * Ready-made theme using a [SeedPalette] generated from `#6750A4`. Define your own [PaletteDefinition] to use your own
+ * palette type or seeds.
  */
-object MaterialTheme : PaletteDefinition<MaterialPalette>(MaterialPalette(parseHex("#6750A4")))
+object SeedTheme : PaletteDefinition<SeedPalette>(SeedPalette(parseHex("#6750A4")))
 
 /**
  * The core theme wrapper that provides the palette and dark mode to its content.
