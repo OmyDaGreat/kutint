@@ -157,6 +157,16 @@ This template is licensed under the MIT License. See the link:LICENSE[] file for
 
 == Contributing
 
+=== Building
+
+* *Android SDK:* the build finds the SDK the same way Android Studio does: through `sdk.dir` in a git-ignored
+`local.properties` file (Android Studio writes this for you; its default SDK location is `~/Android/Sdk` on Linux,
+`~/Library/Android/sdk` on macOS), or through the `ANDROID_HOME` environment variable.
+* *iOS:* the iOS libraries compile on any host, but iOS tests only link and run on macOS, which is why CI runs on
+`macos-latest`.
+
+=== Workflow
+
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
