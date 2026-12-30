@@ -52,6 +52,10 @@ class KutintSilkPaletteScope<out P : Palette> internal constructor(
  * Writes colors from [palette] into these Silk palettes, so Silk widgets (`Button`, `Link`, `Switch`, `Tabs`, ...)
  * pick up Kutint colors. [mapping] runs once for the light and once for the dark palette.
  *
+ * Silk freezes its palettes after startup, so this is a one-time sync. To have Silk widgets follow runtime palette
+ * changes, pass the same mapping to [ProvideGlobally] (whole page) or [ProvideWithSilk] (one subtree); they update the
+ * entries Silk reads through CSS variables, which is most of them.
+ *
  * Call it from your own `@InitSilk` function:
  *
  * ```
@@ -147,8 +151,9 @@ fun KutintSilkPaletteScope<SeedPalette>.applySeedDefaults() {
 }
 
 /**
- * One-call setup for a Kobweb site: writes [palette]'s `--kutint-*` variables to the global stylesheet (see
- * [registerKutintVariables]) and, if [syncSilk] is given, syncs it into Silk's palettes (see [syncKutint]).
+ * One-call startup setup for a Kobweb site: writes a snapshot of [palette]'s `--kutint-*` variables to the global
+ * stylesheet (see [registerKutintVariables]) and, if [syncSilk] is given, syncs it into Silk's palettes (see
+ * [syncKutint]). Both are in place from the first paint. Pair it with [ProvideGlobally] to follow runtime changes.
  *
  * ```
  * @InitSilk

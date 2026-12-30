@@ -8,6 +8,7 @@ import com.varabyte.kobweb.silk.init.InitSilkContext
 import com.varabyte.kobweb.silk.style.CssStyle
 import com.varabyte.kobweb.silk.style.StyleScope
 import com.varabyte.kobweb.silk.style.base
+import com.varabyte.kobweb.silk.theme.colors.ColorMode
 import com.varabyte.kobweb.silk.theme.colors.palette.MutablePalettes
 import com.varabyte.kobweb.silk.theme.colors.palette.background
 import com.varabyte.kobweb.silk.theme.colors.palette.button
@@ -17,8 +18,10 @@ import xyz.malefic.kutint.SeedPalette
 import xyz.malefic.kutint.color
 import xyz.malefic.kutint.parseHex
 import xyz.malefic.kutint.variable
+import xyz.malefic.kutint.with
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import com.varabyte.kobweb.silk.theme.colors.palette.color as silkColor
 
 class AppPalette : SeedPalette(parseHex("#0B6E4F")) {
@@ -38,6 +41,16 @@ fun initKutintForTest(ctx: InitSilkContext) {
 
 /** Compile-time check: with global variables registered, `variable` works in user styles without a wrapper. */
 val AccentStyle = CssStyle.base { Modifier.backgroundColor(appPalette.accent.variable) }
+
+/** Compile-time check: page-wide runtime provider, and a subtree that also re-skins Silk widgets. */
+@androidx.compose.runtime.Composable
+fun RuntimeUsage() {
+    AppTheme.ProvideGlobally(appPalette, silk = { applySeedDefaults() }) {
+        AppTheme.ProvideWithSilk(AppPalette(), silk = { applySeedDefaults() }) {}
+    }
+}
+
+object AppTheme : xyz.malefic.kutint.PaletteDefinition<AppPalette>(appPalette)
 
 class KutintKobwebTest {
     @Test
@@ -82,5 +95,35 @@ class KutintKobwebTest {
         registrar.registerKutintVariables(appPalette)
 
         assertEquals(listOf(":root", ".silk-light", ".silk-dark"), selectors)
+    }
+
+    @Test
+    fun silkVariablesCoverOnlyEntriesTheMappingSet() {
+        val values =
+            silkVariables(appPalette, ColorMode.DARK) {
+                silk.button.default = palette.accent.silk
+            }.map { (variable, value) -> variable.name to value.toString() }
+
+        assertEquals(listOf("silk-button-background-default-color" to parseHex("#FFCB77").color.toString()), values)
+    }
+
+    @Test
+    fun seedDefaultsReachEveryVariableBackedSilkEntry() {
+        val names = silkVariables(appPalette, ColorMode.LIGHT) { applySeedDefaults() }.map { it.first.name }
+        assertEquals(silkPaletteVariables.values.map { it.name }, names)
+    }
+
+    @Test
+    fun globalCssOutranksSnapshotAndFollowsChanges() {
+        val palette = AppPalette()
+        val before = globalCss(palette, null)
+        assertTrue(before.lines()[0].startsWith(":root:root {"))
+        assertTrue(".silk-dark.silk-dark { " in before)
+        assertTrue("--kutint-accent: ${parseHex("#F2A541")};" in before)
+
+        palette.accent = parseHex("#123456") with parseHex("#654321")
+        val after = globalCss(palette, null)
+        assertTrue("--kutint-accent: ${parseHex("#123456")};" in after)
+        assertTrue("--kutint-accent: ${parseHex("#654321")};" in after)
     }
 }
