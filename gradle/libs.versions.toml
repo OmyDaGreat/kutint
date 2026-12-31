@@ -5,6 +5,8 @@ kermit = "2.2.1"
 compose-html = "1.13.0"
 compose-runtime = "1.13.1"
 compose-multiplatform = "1.13.0"
+compose-material3 = "1.13.0"
+androidx-core = "1.20.0"
 dokka = "2.3.1"
 kobweb = "0.26.0"
 vanniktech = "0.37.0"
@@ -16,6 +18,9 @@ compose-html-core = { group = "org.jetbrains.compose.html", name = "html-core", 
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "compose-runtime" }
 compose-ui-graphics = { group = "org.jetbrains.compose.ui", name = "ui-graphics", version.ref = "compose-multiplatform" }
 compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose-multiplatform" }
+compose-animation = { group = "org.jetbrains.compose.animation", name = "animation", version.ref = "compose-multiplatform" }
+compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "compose-material3" }
+androidx-core = { group = "androidx.core", name = "core", version.ref = "androidx-core" }
 kobweb-core = { group = "com.varabyte.kobweb", name = "kobweb-core", version.ref = "kobweb" }
 kobweb-silk = { group = "com.varabyte.kobweb", name = "kobweb-silk", version.ref = "kobweb" }
 

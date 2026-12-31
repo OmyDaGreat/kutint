@@ -57,6 +57,8 @@ Silk's `ColorMode`
 - Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
 - Optional `kutint-kobweb` module: Silk palette sync, page-wide themes that follow runtime changes (Silk widgets
 included), page colors (background, `accent-color`, `theme-color`), and color utility styles
+- Optional `kutint-material3` module: Material 3 `ColorScheme` sync, Material schemes and dynamic color as palettes,
+animated transitions, and Android system bar icons
 - Decent Dokka documentation: https://omydagreat.github.io/kutint/
 
 == Usage
@@ -240,6 +242,76 @@ fun App() {
 
 `composeColor` converts a Kutint color to a Compose `Color` (cached per color instance), and `Color.kutint` goes the
 other way.
+
+=== Material 3 integration module (`kutint-material3`)
+
+`kutint-material3` is an optional add-on for Compose Multiplatform apps (Android, iOS, desktop) that use Material 3.
+It adds:
+
+* *Material 3 sync:* your palette becomes Material's `ColorScheme`, so every Material component (`Button`, `Card`,
+`TextField`, `Switch`, ...) uses it, and runtime palette changes reach them.
+* *Material schemes as Kutint palettes:* `ColorSchemePalette(light, dark)` turns any pair of `ColorScheme`s into a
+Kutint palette, including Android's wallpaper-based dynamic colors.
+* *Animated transitions:* optionally fade Material's colors when the color mode or palette changes.
+* *Android system bars:* keeps status and navigation bar icons readable on your background.
+
+[source,toml]
+----
+[libraries]
+kutint-material3 = { group = "xyz.malefic", name = "kutint-material3", version.ref = "kutint" }
+----
+
+Add it to `commonMain` (it pulls in `kutint` and Compose Material 3), then describe the theme once and provide it
+instead of `AppTheme.Provide` and `MaterialTheme`:
+
+[source,kotlin]
+----
+val kutint = KutintMaterial(appPalette, animation = tween(300)) {
+    applySeedDefaults()                                    // the built-in mapping for SeedPalette subclasses
+    scheme = scheme.copy(tertiary = palette.accent.material) // your own overrides
+}
+
+@Composable
+fun App() {
+    AppTheme.ProvideMaterial(kutint) {
+        Button(onClick = {}) { Text("Uses Kutint colors") }
+    }
+}
+----
+
+`applySeedDefaults()` fills all 48 Material color roles. Palette colors named after a Material role (`primary`,
+`surfaceContainerHigh`, ...) are used directly, so a subclass that adds `var tertiary by color(...)` gets it used.
+The other roles are derived from the palette (tertiary from a rotated seed, containers and surface levels by
+blending). For palettes that aren't `SeedPalette`s, `applyMatchingRoles()` uses only the matching names. To manage
+`MaterialTheme` yourself, `palette.toColorScheme(isDark) { ... }` builds a scheme directly.
+
+`KutintMaterial` options:
+
+* `animation`: an `AnimationSpec<Color>` for Material's colors when the color mode or palette changes; `null`
+(the default) switches instantly. Kutint's own colors (`AppTheme.colors`) always switch instantly.
+* `systemBars` (default `true`): on Android, picks light or dark status and navigation bar icons from the scheme's
+`background`. Has no effect on iOS or desktop.
+
+To start from an existing Material theme, or from Android's dynamic colors:
+
+[source,kotlin]
+----
+val fromMyTheme = ColorSchemePalette(MyLightScheme, MyDarkScheme)
+
+// Android dynamic color, falling back to your own palette (null before Android 12). Typing the theme as
+// SeedPalette lets it hold either one.
+object AppTheme : PaletteDefinition<SeedPalette>(appPalette)
+
+@Composable
+fun App() {
+    val palette = rememberDynamicColorSchemePalette() ?: appPalette
+    val kutint = remember(palette) { KutintMaterial<SeedPalette>(palette) { applySeedDefaults() } }
+    AppTheme.ProvideMaterial(kutint) { /* ... */ }
+}
+----
+
+`ColorSchemePalette` is a `SeedPalette` with all 48 roles, so it works with `applySeedDefaults()`, Kutint's color
+functions, and anything else that takes a `SeedPalette`.
 
 === Dark mode
 
