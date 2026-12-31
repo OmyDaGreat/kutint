@@ -68,7 +68,7 @@ internal fun <P : Palette> MutablePalettes.syncKutint(
  * | `border` | `outline` |
  * | `focusOutline` | `primary` at 50% alpha |
  * | `overlay` | `onBackground` at 50% alpha |
- * | `placeholder` | `onSurface` at 60% alpha |
+ * | `placeholder` | `onSurface` at 70% alpha |
  * | `button` | `surface` tinted toward `onSurface` (8% / 14% hover / 20% pressed), `primary` focus |
  * | `link` | `primary`, `secondary` visited |
  * | `checkbox` | `primary` background, `onPrimary` check |
@@ -95,7 +95,7 @@ fun KutintSilkPaletteScope<SeedPalette>.applySeedDefaults() {
         p.onBackground.resolved
             .withAlpha(0.5f)
             .color
-    silk.placeholder = onSurface.withAlpha(0.6f).color
+    silk.placeholder = onSurface.withAlpha(0.7f).color
 
     silk.button.set(
         default = surface.blend(onSurface, 0.08f).color,

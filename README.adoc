@@ -53,7 +53,7 @@ Silk's `ColorMode`
 == Features
 
 - Dynamic color manipulation and conversion, including between and around both RGB and HSL color spaces
-- WCAG luminance, contrast ratio, and best-contrast helpers
+- WCAG luminance, contrast ratio, and best-contrast helpers, plus a palette contrast check
 - Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
 - Optional `kutint-kobweb` module: Silk palette sync, page-wide themes that follow runtime changes (Silk widgets
 included), page colors (background, `accent-color`, `theme-color`), and color utility styles
@@ -117,6 +117,24 @@ val AccentButtonStyle = CssStyle.base {
 ----
 
 Use `kutint.color` to get a Kobweb `Color`, and `kobwebColor.toRgb().kutint` to go the other way.
+
+=== Contrast check (common)
+
+`contrastIssues()` checks a palette's text/background pairs against WCAG contrast in both color modes. By default it
+pairs every `onX` color with `x` (`onPrimary` on `primary`, ...) and requires 4.5:1 (WCAG AA for normal text).
+Translucent text colors are blended over their background first.
+
+[source,kotlin]
+----
+AppTheme.default.contrastIssues().forEach { println("Low contrast: $it") }
+// onBrand on brand (light): 1.07:1, needs 4.5:1
+
+// Custom pairs and minimum (WCAG_AA_LARGE_TEXT = 3.0 for large text and UI parts)
+palette.contrastIssues(WCAG_AA_LARGE_TEXT, pairs = listOf("accent" to "background"))
+----
+
+For colors outside a palette, `contrastIssues(pairs, isDark) { name -> ... }` checks any lookup, and
+`contrastRatioOver(foreground, background)` gives a single ratio.
 
 === Kobweb integration module (`kutint-kobweb`)
 
@@ -198,6 +216,11 @@ palettes that aren't `SeedPalette`s, `null` for any part you'd rather handle you
 keep your own `theme-color` tag), or `page = null` to leave the page alone. The page rule sits in Silk's
 low-priority `base` layer, so an `html` style of your own wins.
 * `silk`: the trailing lambda above. Leave it out to keep Silk's own colors.
+* `contrastCheck`: at startup, warns in the browser console about hard-to-read pairs: the palette's `onX` / `x`
+pairs, the page text on its background, and, with a Silk mapping, the text Silk widgets end up with (page text on
+buttons, links on the page, tooltip and tab text, placeholders). By default it requires 4.5:1 and only runs on
+`localhost`, so visitors to the deployed site never see it. Use `KutintContrastCheck(minimumRatio = ..., onlyOnLocalhost = false)`
+to change that, or `null` to turn it off.
 
 To give part of the page different colors, Silk widgets included:
 
