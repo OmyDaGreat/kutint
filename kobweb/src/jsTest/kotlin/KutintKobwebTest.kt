@@ -31,13 +31,14 @@ class AppPalette : SeedPalette(parseHex("#0B6E4F")) {
 val appPalette = AppPalette()
 
 /** Compile-time check: the intended `@InitSilk` usage. */
-@InitSilk
-fun initKutintForTest(ctx: InitSilkContext) {
-    ctx.installKutint(appPalette) {
+val kutint =
+    KutintKobweb(appPalette) {
         applySeedDefaults()
         silk.link.visited = palette.accent.silk
     }
-}
+
+@InitSilk
+fun initKutintForTest(ctx: InitSilkContext) = ctx.installKutint(kutint)
 
 /** Compile-time check: with global variables registered, `variable` works in user styles without a wrapper. */
 val AccentStyle = CssStyle.base { Modifier.backgroundColor(appPalette.accent.variable) }
@@ -45,7 +46,7 @@ val AccentStyle = CssStyle.base { Modifier.backgroundColor(appPalette.accent.var
 /** Compile-time check: page-wide runtime provider, and a subtree that also re-skins Silk widgets. */
 @androidx.compose.runtime.Composable
 fun RuntimeUsage() {
-    AppTheme.ProvideGlobally(appPalette, silk = { applySeedDefaults() }) {
+    AppTheme.ProvideGlobally(kutint) {
         AppTheme.ProvideWithSilk(AppPalette(), silk = { applySeedDefaults() }) {}
     }
 }
@@ -56,7 +57,7 @@ class KutintKobwebTest {
     @Test
     fun syncWritesBothSilkPalettes() {
         val palettes = MutablePalettes()
-        palettes.syncKutint(appPalette)
+        palettes.syncKutint(appPalette) { applySeedDefaults() }
 
         assertEquals(appPalette.background.light.color, palettes.light.background)
         assertEquals(appPalette.background.dark.color, palettes.dark.background)
@@ -128,7 +129,7 @@ class KutintKobwebTest {
     }
 
     @Test
-    fun pageBackgroundTargetsHtml() {
+    fun pageRuleTargetsHtml() {
         val selectors = mutableListOf<String>()
         val registrar =
             object : CssStyleRegistrar {
@@ -141,8 +142,15 @@ class KutintKobwebTest {
                 }
             }
 
-        registrar.registerKutintPageBackground()
+        registrar.registerKutintPage(KutintPage())
 
         assertEquals(listOf("html"), selectors)
+    }
+
+    @Test
+    fun themeColorFollowsTheBackgroundRole() {
+        assertEquals("background", KutintPage().themeColor)
+        assertEquals("canvas", KutintPage(background = "canvas").themeColor)
+        assertEquals(null, KutintPage(themeColor = null).themeColor)
     }
 }

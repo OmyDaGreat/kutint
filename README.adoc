@@ -56,7 +56,7 @@ Silk's `ColorMode`
 - WCAG luminance, contrast ratio, and best-contrast helpers
 - Light/dark adaptive palettes, including `SeedPalette`, which generates Material 3-style color roles from seed colors
 - Optional `kutint-kobweb` module: Silk palette sync, page-wide themes that follow runtime changes (Silk widgets
-included), and color utility styles
+included), page colors (background, `accent-color`, `theme-color`), and color utility styles
 - Decent Dokka documentation: https://omydagreat.github.io/kutint/
 
 == Usage
@@ -120,17 +120,14 @@ Use `kutint.color` to get a Kobweb `Color`, and `kobwebColor.toRgb().kutint` to 
 
 `kutint-kobweb` is an optional, JS-only add-on for Kobweb sites. It adds:
 
-* *Page background:* paints the page behind `<body>` with your palette, so there's no white area past your content
-or when scrolling past either end.
-* *Silk palette sync:* copies Kutint colors into Silk's own palettes, so Silk widgets (`Button`, `Link`, `Switch`,
-`Tabs`, `Tooltip`, inputs, ...) use your colors.
-* *Page-wide themes that follow runtime changes:* `ProvideGlobally` keeps your palette's `--kutint-<name>`
-variables on the document root, with no wrapper element, and updates them when the palette changes. Given a Silk
-mapping, it updates Silk's widget variables too, so Silk widgets also follow runtime changes.
+* *Silk palette sync:* Silk widgets (`Button`, `Link`, `Switch`, `Tabs`, `Tooltip`, inputs, ...) use your colors.
+* *Page-wide themes that follow runtime changes:* your palette's `--kutint-<name>` variables are kept on the document
+root, with no wrapper element, and updated when the palette changes, along with Silk's widget colors.
+* *Page colors:* the page behind `<body>` (no white past your content or when scrolling past either end), the default
+text color, `accent-color` for native form controls, and the mobile browser toolbar color (`theme-color`).
 * *Silk-aware sections:* `ProvideWithSilk` gives one part of the page its own palette, Silk widgets included.
-* *Color utility styles:* color-only `CssStyle`s for the `SeedPalette` roles, registered for you:
-`KutintBackgroundStyle`, `KutintSurfaceStyle`, `KutintPrimaryStyle`, `KutintPrimaryContainerStyle`,
-`KutintSecondaryStyle`, `KutintSecondaryContainerStyle`, `KutintErrorTextStyle`, `KutintOutlinedStyle`.
+* *Color utility styles:* `KutintPrimaryStyle`, `KutintPrimaryContainerStyle`, `KutintSecondaryStyle`,
+`KutintSecondaryContainerStyle`.
 
 [source,toml]
 ----
@@ -157,32 +154,31 @@ the Kobweb Gradle plugin applied).
 
 ==== Setup
 
-There are two halves. The startup half runs once, so colors are right from the first paint, including in exported
-pages before JavaScript loads. The runtime half keeps them right as the palette changes.
+Describe the theme once with `KutintKobweb`, then pass it to both halves of the setup. The startup half puts
+everything in the stylesheet, so colors are right from the first paint, including in exported pages before
+JavaScript loads. The runtime half keeps them right as the palette changes.
 
 [source,kotlin]
 ----
 val appPalette = AppPalette()
 object AppTheme : PaletteDefinition<AppPalette>(appPalette)
 
-// The Silk mapping, shared by both halves. applySeedDefaults() is the built-in one for SeedPalette subclasses.
-val appSilk: KutintSilkPaletteScope<AppPalette>.() -> Unit = {
+val kutint = KutintKobweb(appPalette) {
+    // How Kutint colors map onto Silk's. applySeedDefaults() is the built-in mapping for SeedPalette subclasses.
     applySeedDefaults()
     silk.link.visited = palette.accent.silk // `silk` is the Silk palette for the current color mode
 }
 
-// Startup: a snapshot of the --kutint-* variables, the page background, and Silk's palettes.
+// Startup half.
 @InitSilk
-fun initKutint(ctx: InitSilkContext) {
-    ctx.installKutint(appPalette, appSilk)
-}
+fun initKutint(ctx: InitSilkContext) = ctx.installKutint(kutint)
 
-// Runtime: instead of AppTheme.Provide, at the root of the app.
+// Runtime half: instead of AppTheme.Provide, at the root of the app.
 @App
 @Composable
 fun AppEntry(content: @Composable () -> Unit) {
     SilkApp {
-        AppTheme.ProvideGlobally(appPalette, silk = appSilk) {
+        AppTheme.ProvideGlobally(kutint) {
             Surface(SmoothColorStyle.toModifier().minHeight(100.vh)) { content() }
         }
     }
@@ -192,24 +188,27 @@ fun AppEntry(content: @Composable () -> Unit) {
 Colors follow Silk's `ColorMode`. Changing a palette color at runtime (`appPalette.primary = ...`) updates the page,
 the composables reading `AppTheme.colors`, and Silk widgets.
 
-`installKutint` also paints `<html>` (the page behind `<body>`) with the palette's `background` and `onBackground`
-colors. Otherwise the area past your content stays the browser's white, which shows when the page is shorter than the
-window or when you scroll past either end. The rule follows color mode and runtime changes, and sits in Silk's
-low-priority `base` layer, so your own `html` style wins. For palettes without those role names, pass
-`pageBackground = false` and call `ctx.registerKutintPageBackground("myBg", "myText")` instead.
+`KutintKobweb` takes two optional settings besides the palette:
+
+* `page`: which palette colors theme the page itself. The default, `KutintPage()`, uses `background` for the page
+background and `theme-color`, `onBackground` for text, and `primary` for `accent-color`. Pass other color names for
+palettes that aren't `SeedPalette`s, `null` for any part you'd rather handle yourself (e.g. `themeColor = null` to
+keep your own `theme-color` tag), or `page = null` to leave the page alone. The page rule sits in Silk's
+low-priority `base` layer, so an `html` style of your own wins.
+* `silk`: the trailing lambda above. Leave it out to keep Silk's own colors.
 
 To give part of the page different colors, Silk widgets included:
 
 [source,kotlin]
 ----
-AppTheme.ProvideWithSilk(promoPalette, silk = appSilk) {
+AppTheme.ProvideWithSilk(promoPalette, silk = { applySeedDefaults() }) {
     Button(onClick = { /* ... */ }) { Text("Uses promoPalette") }
 }
 ----
 
 NOTE: Silk reads a few colors straight from its palettes, which are fixed at startup: `button.focus`, the switch's
-on/off backgrounds, the selected-tab colors, and the callout colors. Only the startup sync (`installKutint` /
-`syncKutint`) sets those. Everything else in the Silk mapping also changes at runtime.
+on/off backgrounds, the selected-tab colors, and the callout colors. Only `installKutint` sets those. Everything else
+in the Silk mapping also changes at runtime.
 
 ==== Color utility styles
 
@@ -217,12 +216,12 @@ These styles set colors only, so you combine them with your own layout styles:
 
 [source,kotlin]
 ----
-Box(KutintSurfaceStyle.toModifier().then(MyCardStyle.toModifier())) { /* ... */ }
+Box(KutintPrimaryContainerStyle.toModifier().then(MyBadgeStyle.toModifier())) { /* ... */ }
 ----
 
-They read the `--kutint-<role>` variables for `SeedPalette`'s role names (`surface`, `onSurface`, `primary`, ...), so
-they work with any `SeedPalette` subclass. There is no fallback: if a variable isn't set (no `ProvideGlobally`,
-`registerKutintVariables`, or `Provide` above it, or a palette without that role), that property is left unset.
+They read the `--kutint-<role>` variables for `SeedPalette`'s role names, so they work with any `SeedPalette`
+subclass. There is no fallback: if a variable isn't set, that property is left unset. For page and surface colors,
+use `KutintPage` and Silk's `Surface`.
 
 === Compose Multiplatform
 

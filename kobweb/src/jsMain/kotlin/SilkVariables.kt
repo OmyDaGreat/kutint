@@ -26,7 +26,7 @@ import xyz.malefic.kutint.Palette
  *
  * Entries not listed here (`button.focus`, `switch.backgroundOn` / `backgroundOff`, `tab.selectedColor` /
  * `selectedBackground` / `selectedBorder`, `callout.*`) are read by Silk from its palettes, which are frozen at
- * startup, so only [syncKutint] can change them.
+ * startup, so only the startup sync can change them.
  */
 internal val silkPaletteVariables: Map<String, StyleVariable.PropertyValue<CSSColorValue>> =
     mapOf(
