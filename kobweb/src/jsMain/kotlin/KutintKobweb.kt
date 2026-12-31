@@ -21,6 +21,8 @@ import xyz.malefic.kutint.Palette
  *
  * @property palette The palette to theme the site with.
  * @property page Which palette colors to use for the page itself, or `null` to leave the page alone.
+ * @property contrastCheck Startup check for hard-to-read color pairs, reported in the browser console; only on
+ *   localhost by default. `null` turns it off. See [KutintContrastCheck].
  * @property silk The mapping onto Silk's palette entries, so Silk widgets use the palette, e.g.
  *   `{ applySeedDefaults() }` for a `SeedPalette`; `null` to leave Silk's colors alone. It starts from an empty Silk
  *   palette, so set entries rather than reading them.
@@ -28,6 +30,7 @@ import xyz.malefic.kutint.Palette
 class KutintKobweb<P : Palette>(
     val palette: P,
     val page: KutintPage? = KutintPage(),
+    val contrastCheck: KutintContrastCheck? = KutintContrastCheck(),
     val silk: (KutintSilkPaletteScope<P>.() -> Unit)? = null,
 )
 
@@ -62,10 +65,14 @@ data class KutintPage(
  *   Silk reads straight from its palettes (`button.focus`, the switch's on/off backgrounds, the selected-tab colors,
  *   the callout colors), which are fixed after startup.
  *
+ * Finally, [KutintKobweb.contrastCheck] reports hard-to-read color pairs in the browser console (on localhost by
+ * default).
+ *
  * The snapshot doesn't follow later palette changes; [ProvideGlobally] does.
  */
 fun <P : Palette> InitSilkContext.installKutint(kutint: KutintKobweb<P>) {
     stylesheet.registerKutintVariables(kutint.palette)
     kutint.page?.let { page -> stylesheet.layer(SilkLayer.BASE) { registerKutintPage(page) } }
     kutint.silk?.let { theme.palettes.syncKutint(kutint.palette, it) }
+    kutint.contrastCheck?.takeIf { it.shouldRun() }?.let { warnAboutContrast(contrastReport(kutint, theme.palettes, it)) }
 }
